@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }) => {
 
     const newSocket = io(backendUrl, {
       query: {
-        userID: userData._id,
+        userId: userData._id,
       },
     });
 
@@ -34,8 +34,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await axios.get("/api/auth/check");
       if (data.success) {
-        setAuthUser(data.user);
-        connectSocket(data.user);
+        setAuthUser(data.userData);
+        connectSocket(data.userData);
       }
     } catch (error) {
       toast.error(error.message);
@@ -74,11 +74,15 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await axios.put("/api/auth/update-profile", body);
       if (data.success) {
-        setAuthUser(data.user);
+        setAuthUser(data.userData);
         toast.success("Profile updated successfully");
+        return true;
       }
+      toast.error(data.message || "Profile update failed");
+      return false;
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.response?.data?.message || error.message);
+      return false;
     }
   };
 

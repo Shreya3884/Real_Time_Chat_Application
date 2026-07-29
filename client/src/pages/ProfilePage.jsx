@@ -1,28 +1,38 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import assets from "../assets/assets";
 import { AuthContext } from "../../context/AuthContext";
 
 const ProfilePage = () => {
-  const{authUser,updateProfile}=useState(AuthContext)
+  const { authUser, updateProfile } = useContext(AuthContext);
   const [selectedImg, setSelectedImg] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const navigate = useNavigate();
   const [name, setName] = useState(authUser.fullName);
   const [bio, setBio] = useState(authUser.bio);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if(!selectedImg){
-      await updateProfile({fullName:name,bio});
-        navigate("/");
-        return;
-    }
-    const reader=new FileReader();
-    reader.readAsDataURL(selectedImg);
-    reader.onload=async()=>{
-      const base64Img=reader.result;
-      await updateProfile({profilePic:base64Img,fullName:name,bio});
-      navigate("/");
+    setIsSaving(true);
+
+    try {
+      let profilePic;
+      if (selectedImg) {
+        profilePic = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Image could not be read"));
+          reader.readAsDataURL(selectedImg);
+        });
+      }
+
+      const isUpdated = await updateProfile({ fullName: name, bio, ...(profilePic && { profilePic }) });
+      if (isUpdated) navigate("/");
+    } catch (error) {
+      toast.error(error.message || "Profile update failed");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -67,15 +77,16 @@ const ProfilePage = () => {
 
           <button
             type="submit"
+            disabled={isSaving}
             className="bg-gradient-to-r from-purple-400 to-violet-600 text-white p-2 rounded-full text-lg cursor-pointer"
           >
-            Save
+            {isSaving ? "Saving..." : "Save"}
           </button>
         </form>
 
         <img
-          className={`max-w-44 aspect-square rounded-full mx-10 max-sm:mt-10 ${selectedImg && 'rounded-full'}`}
-          src={authUser?.profilePic|| assets.logo_icon}
+          className={`max-w-44 aspect-square rounded-full mx-10 max-sm:mt-10 ${selectedImg && "rounded-full"}`}
+          src={selectedImg ? URL.createObjectURL(selectedImg) : authUser?.profilePic || assets.logo_icon}
           alt=""
         />
       </div>

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useContext } from "react";
+import { ChatContext } from "../../context/ChatContext";
 import ChatContainer from "../components/ChatContainer";
 import RightSideBar from "../components/RightSideBar";
 import Sidebar from "../components/Sidebar";
 
 export default function HomePage() {
-  const {selectedUser} = useContext(ChatContext);
+  const { selectedUser, setSelectedUser } = useContext(ChatContext);
 
   return (
     <div className="border w-full h-screen sm:px-[15%] sm:py-[5%]">
@@ -17,7 +18,7 @@ export default function HomePage() {
       >
         <Sidebar />
         <ChatContainer />
-        <RightSideBar selectedUser={selectedUser} setSelectedUser={setSelectedUser}/>
+        <RightSideBar selectedUser={selectedUser} setSelectedUser={setSelectedUser} />
       </div>
     </div>
   );

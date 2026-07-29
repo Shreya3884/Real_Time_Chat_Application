@@ -60,14 +60,28 @@ app.use("/api/messages", messageRouter);
 await connectDB();
 
 // Start Server
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 if (process.env.NODE_ENV !== "production") {
   console.log("Running in development mode");
 }
 
-server.listen(PORT, () => {
-  console.log(`Server is running on PORT ${PORT}`);
-});
+const startServer = () => {
+  server.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+      console.warn(`Port ${PORT} is already in use. Please stop the other process or set a different PORT.`);
+      process.exit(1);
+    } else {
+      console.error("Failed to start server:", error);
+      process.exit(1);
+    }
+  });
+
+  server.listen(PORT, () => {
+    console.log(`Server is running on PORT ${PORT}`);
+  });
+};
+
+startServer();
 
 export default server;
