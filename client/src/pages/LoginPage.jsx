@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import assets from "../assets/assets";
+import { AuthContext } from "../../context/AuthContext";
 
 const LoginPage = () => {
   const [currState, setCurrState] = useState("Sign Up");
@@ -8,6 +9,7 @@ const LoginPage = () => {
   const [password, setPassword] = useState("");
   const [bio, setBio] = useState("");
   const [isDataSubmitted, setIsDataSubmitted] = useState(false);
+  const {login}=useContext(AuthContext)
 
   const onSubmitHandler = (e) => {
     e.preventDefault();
@@ -16,6 +18,12 @@ const LoginPage = () => {
       setIsDataSubmitted(true);
       return;
     }
+    login(currState === "Sign Up" ? "signup" : "login", {
+      fullName,
+      email,
+      password,
+      bio,
+    });
   };
 
   return(

@@ -1,19 +1,73 @@
-import express from"express";
+import express from "express";
 import "dotenv/config";
-import cors from"cors";
-import http from"http";
-import {connectDB} from "./lib/db.js";
+import cors from "cors";
+import http from "http";
+import { Server } from "socket.io";
 
-// Create express and http server
+import { connectDB } from "./lib/db.js";
+import userRouter from "./Route/userRoutes.js";
+import messageRouter from "./Route/messageRoutes.js";
 
-const app=express();
-const server=http.createServer(app);
-// MIddleware setup 
-app.use(express.json({limit:"4mb"}));
+// Create Express app
+const app = express();
+const server = http.createServer(app);
+
+// Initialize Socket.IO
+export const io = new Server(server, {
+  cors: {
+    origin: "*",
+  },
+});
+
+// Store online users
+export const userSocketMap = {}; // { userId: socketId }
+
+// Socket.IO connection
+io.on("connection", (socket) => {
+  const userId = socket.handshake.query.userId;
+
+  console.log("User connected:", userId);
+
+  if (userId) {
+    userSocketMap[userId] = socket.id;
+  }
+
+  // Send online users to everyone
+  io.emit("getOnlineUsers", Object.keys(userSocketMap));
+
+  socket.on("disconnect", () => {
+    console.log("User disconnected:", userId);
+
+    delete userSocketMap[userId];
+
+    io.emit("getOnlineUsers", Object.keys(userSocketMap));
+  });
+});
+
+// Middleware
+app.use(express.json({ limit: "4mb" }));
 app.use(cors());
 
-app.use("/api/status",(req,res)=>res.send("Server is live"));
-// Connect to Mongodb
+// Routes
+app.get("/api/status", (req, res) => {
+  res.send("Server is live");
+});
+
+app.use("/api/auth", userRouter);
+app.use("/api/messages", messageRouter);
+
+// Connect Database
 await connectDB();
-const PORT = process.env.PORT || 5001;
-server.listen(PORT,()=> console.log("Server is running on PORT " + PORT));
+
+// Start Server
+const PORT = process.env.PORT || 5000;
+
+if (process.env.NODE_ENV !== "production") {
+  console.log("Running in development mode");
+}
+
+server.listen(PORT, () => {
+  console.log(`Server is running on PORT ${PORT}`);
+});
+
+export default server;
