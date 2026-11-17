@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
@@ -7,7 +8,7 @@ import { Server } from "socket.io";
 import { connectDB } from "./lib/db.js";
 import userRouter from "./Route/userRoutes.js";
 import messageRouter from "./Route/messageRoutes.js";
-
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 // Create Express app
 const app = express();
 const server = http.createServer(app);
