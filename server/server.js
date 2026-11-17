@@ -1,3 +1,4 @@
+
 import dns from "node:dns";
 import express from "express";
 import "dotenv/config";
@@ -8,15 +9,21 @@ import { Server } from "socket.io";
 import { connectDB } from "./lib/db.js";
 import userRouter from "./Route/userRoutes.js";
 import messageRouter from "./Route/messageRoutes.js";
+
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 // Create Express app
 const app = express();
 const server = http.createServer(app);
 
+// Frontend URL
+const frontendUrl = "https://chat-application-wwr2.onrender.com";
+
 // Initialize Socket.IO
 export const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: frontendUrl,
+    methods: ["GET", "POST"],
   },
 });
 
@@ -47,7 +54,11 @@ io.on("connection", (socket) => {
 
 // Middleware
 app.use(express.json({ limit: "4mb" }));
-app.use(cors());
+app.use(cors({
+  origin: frontendUrl,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  credentials: true,
+}));
 
 // Routes
 app.get("/api/status", (req, res) => {
