@@ -9,6 +9,7 @@ import { Server } from "socket.io";
 import { connectDB } from "./lib/db.js";
 import userRouter from "./Route/userRoutes.js";
 import messageRouter from "./Route/messageRoutes.js";
+import { authenticateSocket } from "./Middleware/auth.js";
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
@@ -16,49 +17,57 @@ dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const app = express();
 const server = http.createServer(app);
 
-// Frontend URL
-const frontendUrl = "https://chat-application-wwr2.onrender.com";
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "https://chat-application-wwr2.onrender.com",
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
+].filter(Boolean);
+
+const corsOptions = {
+  origin: allowedOrigins,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  credentials: true,
+};
 
 // Initialize Socket.IO
 export const io = new Server(server, {
-  cors: {
-    origin: frontendUrl,
-    methods: ["GET", "POST"],
-  },
+  cors: corsOptions,
 });
 
-// Store online users
-export const userSocketMap = {}; // { userId: socketId }
+io.use(authenticateSocket);
+
+// Get unique IDs of online users
+const getOnlineUserIds = (excludeSocketId) => [
+  ...new Set(
+    [...io.sockets.sockets.values()]
+      .filter((s) => s.id !== excludeSocketId)
+      .map((s) => s.data.userId)
+  ),
+];
 
 // Socket.IO connection
 io.on("connection", (socket) => {
-  const userId = socket.handshake.query.userId;
+  const userId = socket.data.userId;
 
   console.log("User connected:", userId);
 
-  if (userId) {
-    userSocketMap[userId] = socket.id;
-  }
+  socket.join(userId);
 
   // Send online users to everyone
-  io.emit("getOnlineUsers", Object.keys(userSocketMap));
+  io.emit("getOnlineUsers", getOnlineUserIds());
 
   socket.on("disconnect", () => {
     console.log("User disconnected:", userId);
-
-    delete userSocketMap[userId];
-
-    io.emit("getOnlineUsers", Object.keys(userSocketMap));
+    io.emit("getOnlineUsers", getOnlineUserIds(socket.id));
   });
 });
 
 // Middleware
+app.use(cors(corsOptions));
 app.use(express.json({ limit: "4mb" }));
-app.use(cors({
-  origin: frontendUrl,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  credentials: true,
-}));
 
 // Routes
 app.get("/api/status", (req, res) => {
@@ -78,22 +87,17 @@ if (process.env.NODE_ENV !== "production") {
   console.log("Running in development mode");
 }
 
-const startServer = () => {
-  server.on("error", (error) => {
-    if (error.code === "EADDRINUSE") {
-      console.warn(`Port ${PORT} is already in use. Please stop the other process or set a different PORT.`);
-      process.exit(1);
-    } else {
-      console.error("Failed to start server:", error);
-      process.exit(1);
-    }
-  });
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.warn(`Port ${PORT} is already in use. Please stop the other process or set a different PORT.`);
+  } else {
+    console.error("Failed to start server:", error);
+  }
+  process.exit(1);
+});
 
-  server.listen(PORT, () => {
-    console.log(`Server is running on PORT ${PORT}`);
-  });
-};
-
-startServer();
+server.listen(PORT, () => {
+  console.log(`Server is running on PORT ${PORT}`);
+});
 
 export default server;

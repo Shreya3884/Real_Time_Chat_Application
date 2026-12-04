@@ -1,7 +1,7 @@
 import Message from "../moddels/Message.js";
 import User from "../moddels/user.js";
 import cloudinary from "../lib/cloudianry.js";
-import {io,userSocketMap } from "../server.js";  
+import {io} from "../server.js";
 //  get all the users except the logged in user
 export const getUserForSidebar=async(req,res)=>{
     try{
@@ -74,11 +74,7 @@ export const sendMessage=async(req,res)=>{
             text,
             image:imageUrl
         })
-        //  emit the new messge to the receivers socket
-        const receiverSocketId=userSocketMap[receiverId];
-        if(receiverSocketId){
-            io.to(receiverSocketId).emit("newMessage",newMessage)
-        }
+        io.to(receiverId.toString()).emit("newMessage",newMessage);
         res.json({success:true,newMessage});
 
     }catch(error){

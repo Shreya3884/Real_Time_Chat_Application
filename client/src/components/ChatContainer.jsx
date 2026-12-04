@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
-import assets, { messagesDummyData } from "../assets/assets";
+import { useContext, useEffect, useRef, useState } from "react";
+import assets from "../assets/assets";
 import { formatMessageTime } from "../lib/utils";
 import { ChatContext } from "../../context/ChatContext";
 import { AuthContext } from "../../context/AuthContext";
@@ -13,11 +13,10 @@ const ChatContainer = () => {
 
     // handle sending a message
     const handleSendMessage = async (e) => {
-        e.preventDefault();
-        if (input.trim() === "")
-            return null;
-        await sendMessage({ text: input.trim() });
-        setInput("");
+        e?.preventDefault();
+        const text = input.trim();
+        if (!text) return;
+        if (await sendMessage({ text })) setInput("");
     };
 
     // handle sending an image
@@ -116,7 +115,9 @@ const ChatContainer = () => {
                         <img src={assets.gallery_icon} alt="" className="w-5 mr-2 cursor-pointer" />
                     </label>
                 </div>
-                <img src={assets.send_button} alt="" className="w-7 cursor-pointer" />
+                <button type="button" onClick={handleSendMessage} aria-label="Send message">
+                    <img src={assets.send_button} alt="" className="w-7 cursor-pointer" />
+                </button>
             </div>
         </div>
     ) : (

@@ -14,17 +14,20 @@ export const AuthProvider = ({ children }) => {
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [socket, setSocket] = useState(null);
 
-  const connectSocket = (userData) => {
-    if (!userData || socket?.connected) return;
+  const connectSocket = (userData, authToken) => {
+    if (!userData || !authToken || socket) return;
 
     const newSocket = io(backendUrl, {
-      query: {
-        userId: userData._id,
+      auth: {
+        token: authToken,
       },
     });
 
     newSocket.on("getOnlineUsers", (userIds) => {
       setOnlineUsers(userIds);
+    });
+    newSocket.on("connect_error", () => {
+      toast.error("Unable to connect to chat. Please sign in again.");
     });
 
     setSocket(newSocket);
@@ -35,7 +38,7 @@ export const AuthProvider = ({ children }) => {
       const { data } = await axios.get("/api/auth/check");
       if (data.success) {
         setAuthUser(data.userData);
-        connectSocket(data.userData);
+        connectSocket(data.userData, token);
       }
     } catch (error) {
       toast.error(error.message);
@@ -47,7 +50,7 @@ export const AuthProvider = ({ children }) => {
       const { data } = await axios.post(`/api/auth/${state}`, credentials);
       if (data.success) {
         setAuthUser(data.userData);
-        connectSocket(data.userData);
+        connectSocket(data.userData, data.token);
         axios.defaults.headers.common["token"] = data.token;
         setToken(data.token);
         localStorage.setItem("token", data.token);
@@ -68,6 +71,7 @@ export const AuthProvider = ({ children }) => {
     axios.defaults.headers.common["token"] = null;
     toast.success("Logged out Successfully");
     socket?.disconnect();
+    setSocket(null);
   };
 
   const updateProfile = async (body) => {
